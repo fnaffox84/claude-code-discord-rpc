@@ -32,7 +32,19 @@ function pickStatus(dir = STATUS_DIR, now = Date.now()) {
 
 const NAMES = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', vscode: 'VS Code', cursor: 'Cursor' }
 
+const ASSETS = 'https://raw.githubusercontent.com/fnaffox84/claude-code-discord-rpc/main/assets'
+const MASCOTS = { codex: ['idle', 'working', 'thinking'], antigravity: ['idle', 'working'] }
+// Default mascot for tools that send no image of their own.
+function mascot(s) {
+  const kinds = MASCOTS[s.tool]
+  if (!kinds) return undefined
+  const st = String(s.state || '')
+  const k = /^(Idle|Bezczynny)/.test(st) ? 'idle' : /^(Thinking|Myśli)/.test(st) && kinds.includes('thinking') ? 'thinking' : 'working'
+  return `${ASSETS}/${s.tool}-${k}.png`
+}
+
 function activity(s) {
+  s = { ...s, image: s.image || mascot(s) }
   return {
     name: NAMES[s.tool] || s.tool, type: 0,
     details: s.details, state: s.state,
@@ -84,4 +96,4 @@ if (require.main === module) {
   else main()
 }
 
-module.exports = { writeStatus, pickStatus, main, STATUS_DIR }
+module.exports = { mascot, writeStatus, pickStatus, main, STATUS_DIR }
