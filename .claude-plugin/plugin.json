@@ -1,0 +1,6 @@
+{
+  "name": "discord-rpc",
+  "version": "0.1.0",
+  "description": "Shows Claude Code activity as Discord Rich Presence",
+  "license": "MIT"
+}

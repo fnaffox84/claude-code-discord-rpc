@@ -1,0 +1,5 @@
+{
+  "name": "claude-code-discord-rpc",
+  "owner": { "name": "fnaffox84" },
+  "plugins": [{ "name": "discord-rpc", "source": "./" }]
+}
