@@ -28,9 +28,7 @@ if (require.main === module) process.stdin.on('data', d => (input += d)).on('end
   const state = { UserPromptSubmit: 'Thinking…', PreToolUse: `Using ${e.tool_name || 'a tool'}`, PreModelRequest: 'Thinking…' }[ev] || 'Idle'
   const image = `https://raw.githubusercontent.com/fnaffox84/claude-code-discord-rpc/main/assets/codex-${state === 'Idle' ? 'idle' : 'working'}.png`
   writeStatus('codex', { details: model ? `${project} · ${model}` : project, state, model, since, image })
-  if (ev === 'SessionStart') {
-    spawn(process.execPath, [path.join(__dirname, '../bridge/rpc.js')], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
-  }
+  spawn(process.execPath, [path.join(__dirname, '../bridge/rpc.js')], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
 })
 
 module.exports = { prettyModel }

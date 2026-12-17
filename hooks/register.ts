@@ -12,6 +12,7 @@ const since = Date.now()
 let project = 'project'
 let scratch = false
 let lang = 'original'
+let github = true
 const titleCache = new Map<string, string>()
 
 const LABELS: Record<string, Record<string, string>> = {
@@ -62,19 +63,17 @@ async function set($: any, state: string, image: string) {
     if (t) project = await translate($, t).catch(() => t)
   }
   const details = model ? `${project} · ${model}` : project
-  await $.fs.write(file, JSON.stringify({ tool: 'claude', details, state, image, model, since, at: Date.now() })).catch(() => {})
+  await $.fs.write(file, JSON.stringify({ tool: 'claude', github, details, state, image, model, since, at: Date.now() })).catch(() => {})
 }
 
-// Singleton: a second bridge exits at once, so starting one on every prompt just revives it if the editor's closed.
+// Bridge runs detached: it outlives sessions and reloads; a second copy exits at once.
 function startBridge($: any) {
-  void (async () => {
-    const child = $.process.spawn({ argv: ['node', `${$.plugin.root}/bridge/rpc.js`] })
-    for await (const { text } of child) $.ui.log(`discord-rpc: ${text}`, { to: 'debug' })
-  })().catch(() => {})
+  void $.process.run(['node', `${$.plugin.root}/bridge/rpc.js`, '--detach']).catch(() => {})
 }
 
 export const register: Register = (on, options) => {
   lang = String((options as any)?.language ?? 'original')
+  github = (options as any)?.githubButton !== false
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json

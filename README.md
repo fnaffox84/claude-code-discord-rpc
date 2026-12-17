@@ -17,6 +17,17 @@ Type at the Claude Code prompt:
 
 Answer `y` to add the marketplace, then pick a scope.
 
+### Settings (Claude Code)
+
+`/config` → **discord-rpc**, or in `~/.claude/settings.json`:
+
+```json
+"pluginConfigs": { "discord-rpc": { "options": { "language": "en", "githubButton": true } } }
+```
+
+- `language`: `original` (chat title as is), `en`, `pl`
+- `githubButton`: show a "Get it on GitHub" button on the card (default on). Discord hides buttons on your own card; others see them.
+
 ## Codex
 
 ```sh

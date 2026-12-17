@@ -14,6 +14,12 @@
         "en",
         "pl"
       ]
+    },
+    "githubButton": {
+      "type": "boolean",
+      "title": "GitHub button on the Discord card",
+      "description": "Shows a 'Get it on GitHub' button linking to this mod.",
+      "default": true
     }
   }
 }
