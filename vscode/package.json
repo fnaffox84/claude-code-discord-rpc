@@ -2,7 +2,7 @@
   "name": "ai-discord-rpc",
   "displayName": "AI Discord RPC",
   "description": "Discord Rich Presence for Antigravity, VS Code and Cursor, shared with the Claude Code and Codex adapters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "fnaffox84",
   "license": "MIT",
   "repository": "https://github.com/fnaffox84/claude-code-discord-rpc",
