@@ -12,6 +12,8 @@ let last: Record<string, unknown> | undefined
 let beating = false
 const since = Date.now()
 let project = 'project'
+let cwd = ''
+let names = ''  // ~/.ai-discord-rpc/names.json: folder -> name set with /rpc name
 let scratch = false
 let lang = 'original'
 let github = true
@@ -67,6 +69,8 @@ async function set($: any, state: string, image: string) {
 
 // Session name (chat title) when there is one, else the project folder.
 async function details($: any, model: string) {
+  const own = (await readNames($))[cwd]
+  if (own) return model ? `${own} · ${model}` : own
   const t = await chatTitle($).catch(() => undefined)
   const name = t ? await translate($, t).catch(() => t) : project
   return model ? `${name} · ${model}` : name
@@ -90,6 +94,11 @@ function heartbeat($: any) {
   void (async () => { for (;;) { await $.clock.sleep(60000); await tick().catch(() => {}) } })()
 }
 
+async function readNames($: any): Promise<Record<string, string>> {
+  if (!names) return {}
+  try { return JSON.parse(String(await $.fs.read(names))) } catch { return {} }
+}
+
 // Bridge runs detached: it outlives sessions and reloads; a second copy exits at once.
 function startBridge($: any) {
   void $.process.run(['node', `${$.plugin.root}/bridge/rpc.js`, '--detach']).catch(() => {})
@@ -100,13 +109,14 @@ export const register: Register = (on, options) => {
   github = (options as any)?.githubButton !== false
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    await $.command.register({ name: 'rpc', description: 'Discord RPC settings: /rpc lang en, /rpc github off' }).catch(() => {})
+    await $.command.register({ name: 'rpc', description: 'Discord RPC settings: /rpc lang en, /rpc github off, /rpc name <text>' }).catch(() => {})
     // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json
     const { stdout } = await $.process.run(['node', '-p', "require('os').homedir()"])
     const home = stdout.trim().replace(/\\/g, '/')
     if (!home) return r
     file = `${home}/.ai-discord-rpc/claude-${await $.session.id()}.json`
-    const cwd = String(e.cwd ?? '')
+    names = `${home}/.ai-discord-rpc/names.json`
+    cwd = String(e.cwd ?? '')
     scratch = /scratch-workspaces/i.test(cwd)
     project = scratch ? 'Claude Code' : cwd.split(/[\\/]/).pop() || 'project'
     heartbeat($)
@@ -117,7 +127,15 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'rpc' }, async ($, e) => {
     const [what, val] = String(e.args ?? '').trim().split(/\s+/)
-    const help = 'Usage: /rpc lang original|en|pl  ·  /rpc github on|off'
+    const help = 'Usage: /rpc lang original|en|pl  ·  /rpc github on|off  ·  /rpc name <text> (empty clears)'
+    if (what === 'name') {
+      const n = String(e.args ?? '').trim().slice(4).trim()
+      const all = await readNames($)
+      if (n) all[cwd] = n; else delete all[cwd]
+      await $.fs.write(names, JSON.stringify(all, null, 2))
+      if (last) { last = { ...last, details: await details($, String(last.model ?? '')) }; await write($) }
+      return { text: n ? `Discord name for this folder: ${n}` : 'Custom name cleared.' }
+    }
     let key: string, value: string | boolean
     if (what === 'lang' && ['original', 'en', 'pl'].includes(val ?? '')) { key = 'language'; value = val! }
     else if (what === 'github' && (val === 'on' || val === 'off')) { key = 'githubButton'; value = val === 'on' }

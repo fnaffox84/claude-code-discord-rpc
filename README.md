@@ -19,6 +19,8 @@ Answer `y` to add the marketplace, then pick a scope.
 
 ### Settings (Claude Code)
 
+`/rpc name <text>` sets the name shown for the current folder (`/rpc name` alone clears it).
+
 `/rpc lang en`, `/rpc github off` (works in the desktop app too), `/config` → **discord-rpc** in a terminal, or in `~/.claude/settings.json`:
 
 ```json
