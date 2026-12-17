@@ -1,6 +1,6 @@
 {
   "name": "discord-rpc",
   "version": "0.1.0",
-  "description": "Shows Claude Code activity as Discord Rich Presence",
+  "description": "Discord Rich Presence for Claude Code, Codex and Antigravity",
   "license": "MIT"
 }

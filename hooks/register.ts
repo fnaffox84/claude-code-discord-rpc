@@ -1,8 +1,5 @@
 import type { Register } from 'claude-code'
 
-// Discord application ID (discord.com/developers/applications).
-const CLIENT_ID = '1583022427644887154'
-
 // Clawd animations from rar-file/claude-rpc (MIT).
 const IMG = {
   working: 'https://cdn.qualit.ly/clawd-working-building.gif',
@@ -11,6 +8,7 @@ const IMG = {
 }
 
 let file: string | undefined
+const since = Date.now()
 let project = 'project'
 let scratch = false
 
@@ -37,29 +35,35 @@ async function set($: any, state: string, image: string) {
   const model = prettyModel(await $.session.model().catch(() => ''))
   if (scratch) project = (await chatTitle($).catch(() => undefined)) ?? project
   const details = model ? `${project} · ${model}` : project
-  await $.fs.write(file, JSON.stringify({ details, state, image, model })).catch(() => {})
+  await $.fs.write(file, JSON.stringify({ tool: 'claude', details, state, image, model, since, at: Date.now() })).catch(() => {})
+}
+
+// Singleton: a second bridge exits at once, so starting one on every prompt just revives it if the editor's closed.
+function startBridge($: any) {
+  void (async () => {
+    const child = $.process.spawn({ argv: ['node', `${$.plugin.root}/bridge/rpc.js`] })
+    for await (const { text } of child) $.ui.log(`discord-rpc: ${text}`, { to: 'debug' })
+  })().catch(() => {})
 }
 
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    const env = await $.process.hookEnv()
-    file = `${env.CLAUDE_PLUGIN_DATA}/status.json`
+    // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json
+    const { configRoot } = await $.session.info()
+    const home = String(configRoot ?? '').replace(/[\\/]\.claude[\\/]?$/, '')
+    if (!home) return r
+    file = `${home}/.ai-discord-rpc/claude.json`
     const cwd = String(e.cwd ?? '')
     scratch = /scratch-workspaces/i.test(cwd)
     project = scratch ? 'Claude Code' : cwd.split(/[\\/]/).pop() || 'project'
     await set($, 'Idle', IMG.idle)
-    void (async () => {
-      const child = $.process.spawn({
-        argv: ['node', `${$.plugin.root}/hooks/rpc.js`, file!],
-        env: { DISCORD_CLIENT_ID: CLIENT_ID },
-      })
-      for await (const { text } of child) $.ui.log(`discord-rpc: ${text}`, { to: 'debug' })
-    })().catch(() => {})
+    startBridge($)
     return r
   })
 
   on('prompt.submit', async ($, e, next) => {
+    startBridge($)
     await set($, 'Thinking…', IMG.thinking)
     return next(e)
   })

@@ -1,12 +1,15 @@
-# Claude Code Discord RPC
+# AI Discord RPC
 
-A Claude Code mod that shows what you are doing in Claude Code as Discord Rich Presence:
-project (or chat title), model (e.g. `Opus 5.5`), current state (`Thinking…`, `Using Bash`, `Idle`)
-and elapsed time, with animated Clawd images.
+Discord Rich Presence for **Claude Code**, **Codex** and **Antigravity** (also VS Code and Cursor).
+One shared bridge talks to Discord; each tool has a small adapter that reports what you are doing:
+project (or chat title), model (`Opus 5.5`, `GPT-6.3 Astra`), state (`Thinking…`, `Using Bash`, `Editing app.ts`, `Idle`) and elapsed time.
+When several tools run, the card shows the one used most recently.
 
-## Install
+Requirements: Discord **desktop** app, Node.js 18+ on `PATH`, and Discord → Settings → Activity Privacy → share your activity.
 
-Type this at the Claude Code prompt:
+## Claude Code
+
+Type at the Claude Code prompt:
 
 ```
 /plugin install discord-rpc --marketplace fnaffox84/claude-code-discord-rpc
@@ -14,18 +17,32 @@ Type this at the Claude Code prompt:
 
 Answer `y` to add the marketplace, then pick a scope.
 
-## Requirements
+## Codex
 
-- Discord **desktop** app running (the browser client has no Rich Presence bridge)
-- Node.js 18+ on `PATH`
-- Discord → Settings → Activity Privacy → share your activity: on
+```sh
+git clone https://github.com/fnaffox84/claude-code-discord-rpc
+node claude-code-discord-rpc/codex/install.js
+```
+
+This adds hooks to `~/.codex/hooks.json` (existing hooks are kept, a `.bak` is written). Open Codex and trust the new hooks in `/hooks`.
+Remove with `node codex/install.js --uninstall`.
+
+## Antigravity / VS Code / Cursor
+
+Download `ai-discord-rpc-*.vsix` from [Releases](https://github.com/fnaffox84/claude-code-discord-rpc/releases/latest),
+then in the editor: Extensions → `…` → **Install from VSIX…**
+
+Build it yourself: `cd vscode && npm run package`.
 
 ## How it works
 
-`hooks/register.ts` listens to Claude Code events and writes the status to a JSON file.
-`hooks/rpc.js` is a tiny zero-dependency Node bridge that reads that file and talks to Discord over its local IPC pipe.
+- `bridge/rpc.js`: zero-dependency Node bridge. Reads `~/.ai-discord-rpc/<tool>.json`, shows the newest one over Discord's local IPC pipe. Only one runs per machine (it holds `127.0.0.1:47613`).
+- `hooks/register.ts`: the Claude Code mod.
+- `codex/hook.js`: the Codex hook.
+- `vscode/extension.js`: the editor extension (runs the bridge in-process).
 
-Want your own app name? Create an app at https://discord.com/developers/applications
-and replace `CLIENT_ID` in `hooks/register.ts`.
+Tests: `node bridge/rpc.test.js`.
+
+Want your own Discord app name? Create an app at https://discord.com/developers/applications and set `DISCORD_CLIENT_ID`, or change the default in `bridge/rpc.js`.
 
 Clawd animations come from [rar-file/claude-rpc](https://github.com/rar-file/claude-rpc) (MIT).
