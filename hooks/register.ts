@@ -60,12 +60,15 @@ async function chatTitle($: any): Promise<string | undefined> {
 async function set($: any, state: string, image: string) {
   if (!file) return
   const model = prettyModel(await $.session.model().catch(() => ''))
-  // Session name (chat title) when there is one, else the project folder.
+  last = { tool: 'claude', github, details: await details($, model), state, image, model, since, active: Date.now() }
+  await write($)
+}
+
+// Session name (chat title) when there is one, else the project folder.
+async function details($: any, model: string) {
   const t = await chatTitle($).catch(() => undefined)
   const name = t ? await translate($, t).catch(() => t) : project
-  const details = model ? `${name} · ${model}` : name
-  last = { tool: 'claude', github, details, state, image, model, since, active: Date.now() }
-  await write($)
+  return model ? `${name} · ${model}` : name
 }
 
 async function write($: any) {
@@ -77,8 +80,13 @@ async function write($: any) {
 function heartbeat($: any) {
   if (beating) return
   beating = true
-  const tick = () => { startBridge($); void write($) }
-  void (async () => { for (;;) { await $.clock.sleep(60000); tick() } })()
+  const tick = async () => {
+    startBridge($)
+    // Picks up a /rename made while the session sat idle.
+    if (last) last = { ...last, details: await details($, String(last.model ?? "")) }
+    await write($)
+  }
+  void (async () => { for (;;) { await $.clock.sleep(60000); await tick().catch(() => {}) } })()
 }
 
 // Bridge runs detached: it outlives sessions and reloads; a second copy exits at once.
