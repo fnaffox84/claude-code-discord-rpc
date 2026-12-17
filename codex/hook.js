@@ -26,7 +26,8 @@ if (require.main === module) process.stdin.on('data', d => (input += d)).on('end
   try { prev = JSON.parse(fs.readFileSync(path.join(STATUS_DIR, 'codex.json'), 'utf8')) } catch {}
   const since = ev === 'SessionStart' || !prev.since ? Date.now() : prev.since
   const state = { UserPromptSubmit: 'Thinking…', PreToolUse: `Using ${e.tool_name || 'a tool'}`, PreModelRequest: 'Thinking…' }[ev] || 'Idle'
-  writeStatus('codex', { details: model ? `${project} · ${model}` : project, state, model, since })
+  const image = `https://raw.githubusercontent.com/fnaffox84/claude-code-discord-rpc/main/assets/codex-${state === 'Idle' ? 'idle' : 'working'}.png`
+  writeStatus('codex', { details: model ? `${project} · ${model}` : project, state, model, since, image })
   if (ev === 'SessionStart') {
     spawn(process.execPath, [path.join(__dirname, '../bridge/rpc.js')], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
   }

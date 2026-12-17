@@ -11,6 +11,30 @@ let file: string | undefined
 const since = Date.now()
 let project = 'project'
 let scratch = false
+let lang = 'original'
+const titleCache = new Map<string, string>()
+
+const LABELS: Record<string, Record<string, string>> = {
+  pl: { Idle: 'Bezczynny', 'Thinking…': 'Myśli…', Using: 'Używa' },
+}
+function label(key: string): string {
+  return LABELS[lang]?.[key] ?? key
+}
+
+const LANG_NAMES: Record<string, string> = { en: 'English', pl: 'Polish' }
+async function translate($: any, text: string): Promise<string> {
+  const to = LANG_NAMES[lang]
+  if (!to) return text
+  const hit = titleCache.get(text)
+  if (hit) return hit
+  const r = await $.model.complete({
+    model: 'haiku',
+    prompt: `Translate this chat title to ${to}. Reply with the translated title only, no quotes. If it is already ${to}, repeat it.\n\n${text}`,
+  })
+  const out = r.isAnswered ? r.text.trim().slice(0, 100) || text : text
+  titleCache.set(text, out)
+  return out
+}
 
 // "claude-opus-5-5[1m]" -> "Opus 5.5"
 export function prettyModel(id: string): string {
@@ -33,7 +57,10 @@ async function chatTitle($: any): Promise<string | undefined> {
 async function set($: any, state: string, image: string) {
   if (!file) return
   const model = prettyModel(await $.session.model().catch(() => ''))
-  if (scratch) project = (await chatTitle($).catch(() => undefined)) ?? project
+  if (scratch) {
+    const t = await chatTitle($).catch(() => undefined)
+    if (t) project = await translate($, t).catch(() => t)
+  }
   const details = model ? `${project} · ${model}` : project
   await $.fs.write(file, JSON.stringify({ tool: 'claude', details, state, image, model, since, at: Date.now() })).catch(() => {})
 }
@@ -46,7 +73,8 @@ function startBridge($: any) {
   })().catch(() => {})
 }
 
-export const register: Register = (on) => {
+export const register: Register = (on, options) => {
+  lang = String((options as any)?.language ?? 'original')
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json
@@ -58,23 +86,23 @@ export const register: Register = (on) => {
     scratch = /scratch-workspaces/i.test(cwd)
     project = scratch ? 'Claude Code' : cwd.split(/[\\/]/).pop() || 'project'
     startBridge($)
-    await set($, 'Idle', IMG.idle)
+    await set($, label('Idle'), IMG.idle)
     return r
   })
 
   on('prompt.submit', async ($, e, next) => {
     startBridge($)
-    await set($, 'Thinking…', IMG.thinking)
+    await set($, label('Thinking…'), IMG.thinking)
     return next(e)
   })
 
   on('tool.call', async ($, e, next) => {
-    await set($, `Using ${String(e.tool)}`, IMG.working)
+    await set($, `${label('Using')} ${String(e.tool)}`, IMG.working)
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
-    await set($, 'Idle', IMG.idle)
+    await set($, label('Idle'), IMG.idle)
     return next(e)
   })
 }

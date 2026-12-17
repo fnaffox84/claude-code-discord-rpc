@@ -2,5 +2,18 @@
   "name": "discord-rpc",
   "version": "0.1.0",
   "description": "Discord Rich Presence for Claude Code, Codex and Antigravity",
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Discord card language",
+      "description": "original: chat title as it is, labels in English. en/pl: translate the chat title and labels.",
+      "default": "original",
+      "options": [
+        "original",
+        "en",
+        "pl"
+      ]
+    }
+  }
 }

@@ -15,7 +15,9 @@ function activate(ctx) {
     const ws = vscode.workspace.name || 'No folder'
     const doc = vscode.window.activeTextEditor?.document
     const state = doc && doc.uri.scheme === 'file' ? `Editing ${path.basename(doc.fileName)}` : 'Idle'
-    writeStatus(tool, { details: ws, state, since })
+    // Mascot only for Antigravity; VS Code and Cursor show the Discord app icon.
+    const image = tool === 'antigravity' ? `https://raw.githubusercontent.com/fnaffox84/claude-code-discord-rpc/main/assets/antigravity-${state === 'Idle' ? 'idle' : 'working'}.png` : undefined
+    writeStatus(tool, { details: ws, state, since, image })
   }
   update()
   ctx.subscriptions.push(

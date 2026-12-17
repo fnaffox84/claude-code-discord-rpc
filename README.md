@@ -43,6 +43,9 @@ Build it yourself: `cd vscode && npm run package`.
 
 Tests: `node bridge/rpc.test.js`.
 
+Claude Code setting: **Discord card language** (`original`, `en`, `pl`) in the plugin's config menu translates the chat title and labels.
+
 Want your own Discord app name? Create an app at https://discord.com/developers/applications and set `DISCORD_CLIENT_ID`, or change the default in `bridge/rpc.js`.
 
+Codex and Antigravity mascots in `assets/` are original art made for this project (MIT).
 Clawd animations come from [rar-file/claude-rpc](https://github.com/rar-file/claude-rpc) (MIT).
