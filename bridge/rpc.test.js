@@ -20,3 +20,16 @@ assert.match(mascot({ tool: 'antigravity', state: 'Idle' }), /antigravity-idle\.
 assert.match(mascot({ tool: 'antigravity', state: 'Editing a.ts' }), /antigravity-working\.gif$/)
 assert.equal(mascot({ tool: 'claude', state: 'Idle' }), undefined)
 console.log('mascot tests ok')
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-'))
+  const t = Date.now()
+  const put = (n, o) => fs.writeFileSync(path.join(d, n), JSON.stringify(o))
+  put('claude-a.json', { tool: 'claude', at: t, active: t - 1000, state: 'Idle' })
+  put('claude-b.json', { tool: 'claude', at: t, active: t - 100, state: 'Thinking…' })
+  put('claude-c.json', { tool: 'claude', at: t - 10 * 60 * 1000, active: t })
+  put('claude-d.json', { tool: 'claude', at: 0 })
+  const s = pickStatus(d, t)
+  assert.equal(s.state, 'Thinking…')
+  assert.equal(s.sessions, 2)
+  console.log('session tests ok')
+}

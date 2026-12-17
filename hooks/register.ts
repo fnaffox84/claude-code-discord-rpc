@@ -8,6 +8,8 @@ const IMG = {
 }
 
 let file: string | undefined
+let last: Record<string, unknown> | undefined
+let beating = false
 const since = Date.now()
 let project = 'project'
 let scratch = false
@@ -58,12 +60,25 @@ async function chatTitle($: any): Promise<string | undefined> {
 async function set($: any, state: string, image: string) {
   if (!file) return
   const model = prettyModel(await $.session.model().catch(() => ''))
-  if (scratch) {
-    const t = await chatTitle($).catch(() => undefined)
-    if (t) project = await translate($, t).catch(() => t)
-  }
-  const details = model ? `${project} · ${model}` : project
-  await $.fs.write(file, JSON.stringify({ tool: 'claude', github, details, state, image, model, since, at: Date.now() })).catch(() => {})
+  // Session name (chat title) when there is one, else the project folder.
+  const t = await chatTitle($).catch(() => undefined)
+  const name = t ? await translate($, t).catch(() => t) : project
+  const details = model ? `${name} · ${model}` : name
+  last = { tool: 'claude', github, details, state, image, model, since, active: Date.now() }
+  await write($)
+}
+
+async function write($: any) {
+  if (!file || !last) return
+  await $.fs.write(file, JSON.stringify({ ...last, at: Date.now() })).catch(() => {})
+}
+
+// Heartbeat: keeps `at` fresh so the bridge counts this session as open; `active` stays at the last event.
+function heartbeat($: any) {
+  if (beating) return
+  beating = true
+  const tick = () => { startBridge($); void write($) }
+  void (async () => { for (;;) { await $.clock.sleep(60000); tick() } })()
 }
 
 // Bridge runs detached: it outlives sessions and reloads; a second copy exits at once.
@@ -81,10 +96,11 @@ export const register: Register = (on, options) => {
     const { stdout } = await $.process.run(['node', '-p', "require('os').homedir()"])
     const home = stdout.trim().replace(/\\/g, '/')
     if (!home) return r
-    file = `${home}/.ai-discord-rpc/claude.json`
+    file = `${home}/.ai-discord-rpc/claude-${await $.session.id()}.json`
     const cwd = String(e.cwd ?? '')
     scratch = /scratch-workspaces/i.test(cwd)
     project = scratch ? 'Claude Code' : cwd.split(/[\\/]/).pop() || 'project'
+    heartbeat($)
     startBridge($)
     await set($, label('Idle'), IMG.idle)
     return r
@@ -99,6 +115,11 @@ export const register: Register = (on, options) => {
     else return { text: `${help}\nNow: lang ${lang}, github ${github ? 'on' : 'off'}` }
     const r: any = await $.config.set({ key: `${$.plugin.name}.${key}`, value } as any)
     return { text: r?.deny ? `Could not save: ${r.deny}` : `Saved ${key} = ${value}. The card updates on your next message.` }
+  })
+
+  on('session.end', async ($, e, next) => {
+    if (file) await $.fs.write(file, JSON.stringify({ tool: 'claude', at: 0 })).catch(() => {})
+    return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {

@@ -18,16 +18,22 @@ function writeStatus(tool, status) {
   fs.writeFileSync(path.join(STATUS_DIR, `${tool}.json`), JSON.stringify({ ...status, tool, at: Date.now() }))
 }
 
+const ALIVE_MS = 3 * 60 * 1000 // Claude sessions heartbeat every minute
+
+// Newest event wins (`active`, else `at`); `sessions` counts open sessions of that tool.
 function pickStatus(dir = STATUS_DIR, now = Date.now()) {
-  let best = null
+  const all = []
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
     if (!f.endsWith('.json')) continue
     try {
       const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))
-      if (now - s.at < STALE_MS && (!best || s.at > best.at)) best = s
+      if (s.at && now - s.at < STALE_MS) all.push(s)
     } catch {}
   }
-  return best
+  const live = all.filter(s => s.tool !== 'claude' || now - s.at < ALIVE_MS)
+  const best = live.sort((a, b) => (b.active || b.at) - (a.active || a.at))[0]
+  if (!best) return null
+  return { ...best, sessions: live.filter(s => s.tool === best.tool).length }
 }
 
 const NAMES = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', vscode: 'VS Code', cursor: 'Cursor' }
@@ -49,7 +55,7 @@ function activity(s) {
   s = { ...s, image: s.image || mascot(s) }
   return {
     name: NAMES[s.tool] || s.tool, type: 0,
-    details: s.details, state: s.state,
+    details: s.details, state: s.sessions > 1 ? `${s.state} · ${s.sessions} sessions` : s.state,
     timestamps: { start: Math.floor((s.since || s.at) / 1000) },
     buttons: s.github === false ? undefined : [{ label: 'Get it on GitHub', url: REPO_URL }],
     assets: s.image ? { large_image: s.image, large_text: s.model ? `${NAMES[s.tool] || s.tool} · ${s.model}` : NAMES[s.tool] } : undefined,
