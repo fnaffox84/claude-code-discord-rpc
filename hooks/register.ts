@@ -76,6 +76,7 @@ export const register: Register = (on, options) => {
   github = (options as any)?.githubButton !== false
   on('session.start', async ($, e, next) => {
     const r = await next(e)
+    await $.command.register({ name: 'rpc', description: 'Discord RPC settings: /rpc lang en, /rpc github off' }).catch(() => {})
     // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json
     const { stdout } = await $.process.run(['node', '-p', "require('os').homedir()"])
     const home = stdout.trim().replace(/\\/g, '/')
@@ -87,6 +88,17 @@ export const register: Register = (on, options) => {
     startBridge($)
     await set($, label('Idle'), IMG.idle)
     return r
+  })
+
+  on('command.run', { command: 'rpc' }, async ($, e) => {
+    const [what, val] = String(e.args ?? '').trim().split(/\s+/)
+    const help = 'Usage: /rpc lang original|en|pl  ·  /rpc github on|off'
+    let key: string, value: string | boolean
+    if (what === 'lang' && ['original', 'en', 'pl'].includes(val ?? '')) { key = 'language'; value = val! }
+    else if (what === 'github' && (val === 'on' || val === 'off')) { key = 'githubButton'; value = val === 'on' }
+    else return { text: `${help}\nNow: lang ${lang}, github ${github ? 'on' : 'off'}` }
+    const r: any = await $.config.set({ key: `${$.plugin.name}.${key}`, value } as any)
+    return { text: r?.deny ? `Could not save: ${r.deny}` : `Saved ${key} = ${value}. The card updates on your next message.` }
   })
 
   on('prompt.submit', async ($, e, next) => {

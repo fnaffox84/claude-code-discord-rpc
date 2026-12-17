@@ -19,7 +19,7 @@ Answer `y` to add the marketplace, then pick a scope.
 
 ### Settings (Claude Code)
 
-`/config` → **discord-rpc**, or in `~/.claude/settings.json`:
+`/rpc lang en`, `/rpc github off` (works in the desktop app too), `/config` → **discord-rpc** in a terminal, or in `~/.claude/settings.json`:
 
 ```json
 "pluginConfigs": { "discord-rpc": { "options": { "language": "en", "githubButton": true } } }
