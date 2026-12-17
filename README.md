@@ -48,4 +48,4 @@ Claude Code setting: **Discord card language** (`original`, `en`, `pl`) in the p
 Want your own Discord app name? Create an app at https://discord.com/developers/applications and set `DISCORD_CLIENT_ID`, or change the default in `bridge/rpc.js`.
 
 Codex and Antigravity mascots in `assets/` are original art made for this project (MIT).
-Clawd animations come from [rar-file/claude-rpc](https://github.com/rar-file/claude-rpc) (MIT).
+Codex card uses the pixel robot sprites in `assets/` (idle, thinking, working, plus done, error, wave, jump, walk). Clawd animations come from [rar-file/claude-rpc](https://github.com/rar-file/claude-rpc) (MIT).
