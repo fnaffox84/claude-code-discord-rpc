@@ -52,9 +52,10 @@ export function prettyModel(id: string): string {
 // shortcut: reads the whole transcript for the latest chat title; fine for normal sessions, cache it if transcripts get huge.
 async function chatTitle($: any): Promise<string | undefined> {
   const { transcriptPath } = await $.session.info()
-  const text = String(await $.fs.read(transcriptPath))
-  const m = [...text.matchAll(/"customTitle":"((?:[^"\\]|\\.)*)"/g)].pop()
-  return m ? JSON.parse(`"${m[1]}"`) : undefined
+  // node, not $.fs.read: transcripts grow past what $.fs.read returns.
+  const js = `const m=[...require('fs').readFileSync(process.argv[1],'utf8').matchAll(/"customTitle":("(?:[^"\\\\]|\\\\.)*")/g)].pop();process.stdout.write(m?JSON.parse(m[1]):'')`
+  const r = await $.process.run(['node', '-e', js, transcriptPath])
+  return String(r?.stdout ?? '').trim() || undefined
 }
 
 async function set($: any, state: string, image: string) {
