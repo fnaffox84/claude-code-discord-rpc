@@ -11,6 +11,7 @@ const CLIENT_ID = process.env.DISCORD_CLIENT_ID || '1583022427644887154'
 const STATUS_DIR = process.env.AI_RPC_DIR || path.join(os.homedir(), '.ai-discord-rpc')
 const LOCK_PORT = 47613
 const STALE_MS = 10 * 60 * 1000 // a tool silent this long is dropped
+try { fs.mkdirSync(STATUS_DIR, { recursive: true }) } catch {}
 
 function writeStatus(tool, status) {
   fs.mkdirSync(STATUS_DIR, { recursive: true })

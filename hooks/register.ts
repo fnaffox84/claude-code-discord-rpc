@@ -50,15 +50,15 @@ export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     // Shared with the Codex and VS Code adapters: ~/.ai-discord-rpc/claude.json
-    const { configRoot } = await $.session.info()
-    const home = String(configRoot ?? '').replace(/[\\/]\.claude[\\/]?$/, '')
+    const { stdout } = await $.process.run(['node', '-p', "require('os').homedir()"])
+    const home = stdout.trim().replace(/\\/g, '/')
     if (!home) return r
     file = `${home}/.ai-discord-rpc/claude.json`
     const cwd = String(e.cwd ?? '')
     scratch = /scratch-workspaces/i.test(cwd)
     project = scratch ? 'Claude Code' : cwd.split(/[\\/]/).pop() || 'project'
-    await set($, 'Idle', IMG.idle)
     startBridge($)
+    await set($, 'Idle', IMG.idle)
     return r
   })
 
